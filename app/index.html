@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>IXI Pacmini — Spixi (SDK)</title>
+  <style>
+    :root { --bg:#0b0f1a; --panel:#0f1526; --accent:#ffd200; --text:#e6ecff; --muted:#9fb0ff; }
+    *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+    html,body{height:100%; margin:0; font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    body{display:grid; place-items:center; background:radial-gradient(1200px 1200px at 50% -200px,#162042 5%,#0b0f1a 55%)}
+    .wrap{width:min(1100px,96vw); display:grid; gap:12px; padding:10px}
+    header{display:flex; align-items:center; justify-content:space-between; color:var(--text); gap:10px; flex-wrap:wrap}
+    header h1{font-size:20px; margin:0; letter-spacing:.5px}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.05); color:var(--muted); font-size:12px}
+    .grid{display:grid; grid-template-columns: 1fr 320px; gap:12px}
+    @media (max-width: 920px){ .grid{ grid-template-columns: 1fr; } }
+    #gameCard{background:linear-gradient(180deg,#0f1526, #0c1020); border:1px solid rgba(255,255,255,.06); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.35); padding:12px}
+    #ui{display:flex; justify-content:space-between; align-items:center; color:var(--text); margin-bottom:8px; gap:10px; flex-wrap:wrap}
+    #ui .score{font-weight:700;}
+    #ui .lives{display:flex; gap:6px}
+    #ui .life{width:14px; height:14px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px #ffd20088}
+    canvas{display:block; width:100%; height:auto; border-radius:12px; background:#000; image-rendering:pixelated; touch-action:none}
+    #side{background:linear-gradient(180deg,#0f1526, #0c1020); border:1px solid rgba(255,255,255,.06); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.35); padding:14px; color:var(--text)}
+    #side h3{margin:0 0 6px 0; font-size:14px; color:var(--muted); letter-spacing:.4px}
+    .btn{appearance:none; background:var(--accent); color:#2b2b00; border:0; border-radius:12px; padding:10px 12px; font-weight:700; cursor:pointer}
+    .btn:active{transform:translateY(1px)}
+    .row{display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background:#0b0f1a; color:#cde; border:1px solid rgba(255,255,255,.08); padding:4px 6px; border-radius:6px; font-size:12px}
+    table{width:100%; border-collapse:collapse;}
+    th,td{padding:6px; border-bottom:1px dashed rgba(255,255,255,.08); font-size:12px; color:#cde}
+    th{color:#9fb0ff; text-align:left}
+    .rankS{color:#79ffa1; font-weight:800}
+    .rankA{color:#ffd200; font-weight:800}
+    .rankB{color:#79bdff; font-weight:800}
+    .rankC{color:#ff9aa5; font-weight:800}
+    footer{color:#97a6ff80; font-size:12px; text-align:center}
+    .touch{ position:fixed; inset:auto 0 12px 0; display:flex; justify-content:center; pointer-events:none }
+    .pad{ display:grid; grid-template-columns:repeat(3,64px); grid-template-rows:repeat(3,64px); gap:8px; padding:8px; background:rgba(15,21,38,.4); border:1px solid rgba(255,255,255,.08); border-radius:16px; backdrop-filter: blur(6px); pointer-events:auto }
+    .pad button{ border:0; border-radius:14px; background:rgba(255,210,0,.9); font-weight:900; font-size:18px; color:#2b2b00; box-shadow:0 6px 16px rgba(0,0,0,.35); }
+    .pad button:active{ transform:translateY(1px) }
+    .pad .ghost{ grid-column:3; grid-row:1; background:rgba(121,189,255,.9)}
+    .pad .blank{ opacity:0; pointer-events:none }
+    @media(min-width:920px){ .touch{ display:none } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>IXI Pacmini <span class="pill">single player • SDK • touch</span></h1>
+      <div class="row">
+        <button class="btn" id="playBtn">New Game</button>
+        <button class="btn" id="submitBtn" title="Submit your score via Spixi">Submit Score</button>
+      </div>
+    </header>
+    <div class="grid">
+      <div id="gameCard">
+        <div id="ui">
+          <div class="score">Score: <span id="score">0</span></div>
+          <div class="lives" id="lives"></div>
+          <div class="pill">Rank: <span id="rank">—</span></div>
+        </div>
+        <canvas id="game" width="448" height="496" aria-label="Pacman style game area"></canvas>
+      </div>
+      <aside id="side">
+        <h3>Controls</h3>
+        <div class="row"><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> Move • <span class="kbd">P</span> Pause • Swipe / D-Pad on mobile</div>
+        <h3>Local Leaderboard</h3>
+        <table>
+          <thead><tr><th>#</th><th>Score</th><th>Rank</th><th>Date</th></tr></thead>
+          <tbody id="board"></tbody>
+        </table>
+      </aside>
+    </div>
+    <footer>Built for Spixi Mini Apps. SDK-aware, ZIP-ready for App Packer.</footer>
+  </div>
+  <div class="touch" id="touch">
+    <div class="pad">
+      <button class="blank"></button>
+      <button data-dir="up">▲</button>
+      <button class="ghost" id="smartBtn" title="Smart move (auto)">AI</button>
+      <button data-dir="left">◀</button>
+      <button class="blank"></button>
+      <button data-dir="right">▶</button>
+      <button class="blank"></button>
+      <button data-dir="down">▼</button>
+      <button class="blank"></button>
+    </div>
+  </div>
+  <script>
+  const CENTRAL_ADDR = "59rxvLjmDzXG7bXTKJ2SgbLvV4p7hdBZ8xxCDhhKqGtVggCrzTWiGP4CmhyqFcBb3";
+  const CENTRAL_ALIAS = "BRKXY";
+  const Bridge = { openChat(addr, message){ try{ if (window.SpixiApp && typeof window.SpixiApp.openChat === 'function') return window.SpixiApp.openChat(addr, message); }catch{} try{ window.parent?.postMessage({cmd:'openChat', addr, message}, '*'); }catch{} },
+    saveLocal(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+    readLocal(k,def=null){ try{ return JSON.parse(localStorage.getItem(k)) ?? def; }catch{return def} },
+  };
+  const TILE=16, COLS=28, ROWS=27, PELLET=1, WALL=2, POWER=3, EMPTY=0;
+  const MAP=[
+    "############################",
+    "#............##............#",
+    "#.####.#####.##.#####.####.#",
+    "#o####.#####.##.#####.####o#",
+    "#.####.#####.##.#####.####.#",
+    "#..........................#",
+    "#.####.##.########.##.####.#",
+    "#......##....##....##......#",
+    "######.##### ## #####.######",
+    "     #.##### ## #####.#     ",
+    "     #.##          ##.#     ",
+    "     #.## ###GG### ##.#     ",
+    "######.## #      # ##.######",
+    "      .   # ==== #   .      ",
+    "######.## #      # ##.######",
+    "     #.## ######## ##.#     ",
+    "     #.##          ##.#     ",
+    "     #.## ######## ##.#     ",
+    "######.## ######## ##.######",
+    "#............##............#",
+    "#.####.#####.##.#####.####.#",
+    "#o..##................##..o#",
+    "###.##.##.########.##.##.###",
+    "#......##....##....##......#",
+    "#.##########.##.##########.#",
+    "#..........................#",
+    "############################",
+  ];
+  const grid=[]; for(let r=0;r<ROWS;r++){const row=[];const src=MAP[r]||MAP[MAP.length-1];for(let c=0;c<COLS;c++){const ch=src[c]||' ';row.push(ch==='#'?WALL:ch==='.'?PELLET:ch==='o'?POWER:EMPTY);}grid.push(row);}
+  const canvas=document.getElementById('game'); const ctx=canvas.getContext('2d');
+  const player={x:13.5,y:20,dir:{x:0,y:0},next:{x:0,y:0},speed:0.09,lives:3};
+  const ghosts=[
+    {name:'R',x:13,y:12,dir:{x:1,y:0},color:'#ff5c5c',mode:'chase'},
+    {name:'C',x:14,y:12,dir:{x:-1,y:0},color:'#5ce1ff',mode:'ambush'},
+    {name:'M',x:13,y:13,dir:{x:0,y:1},color:'#ff89ff',mode:'patrol'},
+    {name:'Y',x:14,y:13,dir:{x:0,y:-1},color:'#ffd15c',mode:'shy'},
+  ];
+  let score=0,pellets=countPellets(),powerTicks=0,playing=false,paused=false,tick=0;
+  function countPellets(){let n=0;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c]===PELLET||grid[r][c]===POWER)n++;return n;}
+  function tileAt(x,y){const r=Math.floor(y),c=Math.floor(x);if(r<0||r>=ROWS||c<0||c>=COLS)return WALL;return grid[r][c];}
+  function solid(x,y){return tileAt(x,y)===WALL}
+  function centerSnap(v){return Math.abs(v-Math.round(v))<0.2}
+  function resetGame(){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=(MAP[r]||' ')[c]||' ';grid[r][c]=ch==='#'?WALL:ch==='.'?PELLET:ch==='o'?POWER:EMPTY;}score=0;pellets=countPellets();powerTicks=0;tick=0;paused=false;playing=true;player.x=13.5;player.y=20;player.dir={x:0,y:0};player.next={x:0,y:0};player.lives=3;ghosts[0].x=13;ghosts[0].y=12;ghosts[0].dir={x:1,y:0};ghosts[0].mode='chase';ghosts[1].x=14;ghosts[1].y=12;ghosts[1].dir={x:-1,y:0};ghosts[1].mode='ambush';ghosts[2].x=13;ghosts[2].y=13;ghosts[2].dir={x:0,y:1};ghosts[2].mode='patrol';ghosts[3].x=14;ghosts[3].y=13;ghosts[3].dir={x:0,y:-1};ghosts[3].mode='shy';updateHUD();}
+  function step(){if(!playing){draw();return;}if(paused){draw();return requestAnimationFrame(step);}tick++;tryTurn(player,player.next);moveEntity(player);if(player.x<-1)player.x=COLS+1;if(player.x>COLS+1)player.x=-1;const r=Math.floor(player.y),c=Math.floor(player.x);if(grid[r]&&(grid[r][c]===PELLET||grid[r][c]===POWER)){if(grid[r][c]===PELLET){score+=10;pellets--;}else{score+=50;pellets--;powerTicks=60*10;ghosts.forEach(g=>g.fright=true);}grid[r][c]=EMPTY;updateHUD();if(pellets<=0)return win();}ghosts.forEach(g=>{advancedGhostAI(g);moveEntity(g);});for(const g of ghosts){const dx=g.x-player.x,dy=g.y-player.y;if(dx*dx+dy*dy<0.5){if(powerTicks>0){score+=200;sendHome(g);}else{playerHit();}}}if(powerTicks>0){powerTicks--;if(powerTicks===0)ghosts.forEach(g=>g.fright=false);}draw();requestAnimationFrame(step);}
+  function moveEntity(e){const nx=e.x+e.dir.x*e.speed;const ny=e.y+e.dir.y*e.speed;if(!solid(nx,ny)){e.x=nx;e.y=ny;}else{e.x=Math.round(e.x*2)/2;e.y=Math.round(e.y*2)/2;e.dir={x:0,y:0};}}
+  function tryTurn(e,turn){if(!turn||(turn.x===0&&turn.y===0))return;const cx=centerSnap(e.x),cy=centerSnap(e.y);if((turn.x!==0&&cy)||(turn.y!==0&&cx)){const nx=Math.round(e.x)+turn.x*0.51,ny=Math.round(e.y)+turn.y*0.51;if(!solid(nx,ny))e.dir={x:turn.x,y:turn.y};}}
+  function sendHome(g){g.x=13.5;g.y=12;g.dir={x:(Math.random()<.5?1:-1),y:0};}
+  function playerHit(){player.lives--;updateHUD();if(player.lives<=0)return gameOver();player.x=13.5;player.y=20;player.dir={x:0,y:0};}
+  function advancedGhostAI(g){const cx=centerSnap(g.x),cy=centerSnap(g.y);if(!(cx&&cy)&&Math.random()>0.02)return;const target=chooseTarget(g);const next=astarNextStep({x:Math.round(g.x),y:Math.round(g.y)},target,g);if(!next)return;const dx=next.x-Math.round(g.x),dy=next.y-Math.round(g.y);if(dx===-g.dir.x&&dy===-g.dir.y){const alt=neighbors(Math.round(g.x),Math.round(g.y)).filter(n=>!(n.x===Math.round(g.x)-g.dir.x&&n.y===Math.round(g.y)-g.dir.y));if(alt.length){const pick=alt[Math.floor(Math.random()*alt.length)];g.dir={x:pick.x-Math.round(g.x),y:pick.y-Math.round(g.y)};return;}}g.dir={x:dx,y:dy};}
+  function chooseTarget(g){const px=Math.round(player.x),py=Math.round(player.y);if(g.fright)return{x:(Math.random()<.5?1:COLS-2),y:(Math.random()<.5?1:ROWS-2)};switch(g.mode){case 'chase':return{x:px,y:py};case 'ambush':return{x:px+(player.dir.x*4),y:py+(player.dir.y*4)};case 'patrol':{const t=Math.floor(tick/300)%4;return[{x:2,y:2},{x:COLS-3,y:2},{x:COLS-3,y:ROWS-3},{x:2,y:ROWS-3}][t];}case 'shy':{const dx=g.x-player.x,dy=g.y-player.y;const d2=dx*dx+dy*dy;return d2<36?{x:2,y:ROWS-3}:{x:px,y:py};}default:return{x:px,y:py};}}
+  function neighbors(x,y){const res=[];const dirs=[[1,0],[-1,0],[0,1],[0,-1]];for(const[dx,dy]of dirs){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&grid[ny][nx]!==WALL)res.push({x:nx,y:ny});}return res;}
+  function astarNextStep(start,goal,g){const gx=Math.max(0,Math.min(COLS-1,goal.x|0)),gy=Math.max(0,Math.min(ROWS-1,goal.y|0));if(grid[gy][gx]===WALL){return randomOpenNeighbor(start.x,start.y);}const key=n=>n.x+","+n.y;const open=[start];const came=new Map();const gScore=new Map([[key(start),0]]);const fScore=new Map([[key(start),heur(start,{x:gx,y:gy})]]);const seen=new Set([key(start)]);let guard=0;while(open.length&&guard++<400){open.sort((a,b)=>(fScore.get(key(a))||1e9)-(fScore.get(key(b))||1e9));const cur=open.shift();if(cur.x===gx&&cur.y===gy)break;for(const nb of neighbors(cur.x,cur.y)){const nk=key(nb);const tentative=(gScore.get(key(cur))||1e9)+1;if(!seen.has(nk)||tentative<(gScore.get(nk)||1e9)){came.set(nk,cur);gScore.set(nk,tentative);fScore.set(nk,tentative+heur(nb,{x:gx,y:gy}));if(!seen.has(nk)){open.push(nb);seen.add(nk);}}}const path=[];let cur={x:gx,y:gy};const sk=key(start);while(key(cur)!==sk){const ck=key(cur);if(!came.has(ck)){return randomOpenNeighbor(start.x,start.y);}path.push(cur);cur=came.get(ck);if(path.length>60)break;}const step=path.pop();if(!step)return null;return step;}
+  function heur(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
+  function randomOpenNeighbor(x,y){const ns=neighbors(x,y);return ns.length?ns[Math.floor(Math.random()*ns.length)]:null;}
+  function draw(){ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=grid[r][c],x=c*TILE,y=r*TILE;if(t===WALL){ctx.fillStyle='#0c1a3a';ctx.fillRect(x,y,TILE,TILE);ctx.strokeStyle='#1a3b7a';ctx.strokeRect(x+1,y+1,TILE-2,TILE-2);}else if(t===PELLET){ctx.fillStyle='#ffd200';ctx.beginPath();ctx.arc(x+TILE/2,y+TILE/2,2,0,Math.PI*2);ctx.fill();}else if(t===POWER){ctx.fillStyle='#ffd200';ctx.beginPath();ctx.arc(x+TILE/2,y+TILE/2,4,0,Math.PI*2);ctx.fill();}}ctx.fillStyle='#ffe74a';const px=player.x*TILE,py=player.y*TILE;const mouth=Math.abs(Math.sin(tick*0.15))*Math.PI/3+0.15;const ang=player.dir.x>0?0:player.dir.x<0?Math.PI:player.dir.y>0?Math.PI/2:player.dir.y<0?-Math.PI/2:0;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py,7,ang+mouth,ang-mouth,false);ctx.closePath();ctx.fill();ghosts.forEach(g=>{const gx=g.x*TILE,gy=g.y*TILE;const scared=!!g.fright;ctx.fillStyle=scared?'#5271ff':g.color;ctx.fillRect(gx-7,gy-7,14,14);ctx.fillStyle='#fff';ctx.fillRect(gx-4,gy-2,4,4);ctx.fillRect(gx+0,gy-2,4,4);ctx.fillStyle='#000';ctx.fillRect(gx-3,gy-1,2,2);ctx.fillRect(gx+1,gy-1,2,2);});}
+  function rankFromScore(s){if(s>=4000)return'S';if(s>=2500)return'A';if(s>=1500)return'B';return'C';}
+  function updateHUD(){document.getElementById('score').textContent=score;const r=rankFromScore(score);const el=document.getElementById('rank');el.textContent=r;el.className='rank'+r;const lives=document.getElementById('lives');lives.innerHTML='';for(let i=0;i<player.lives;i++){const d=document.createElement('div');d.className='life';lives.appendChild(d);}}
+  function gameOver(){playing=false;saveScore('Game Over');alert(`Game Over\nScore: ${score}  •  Rank: ${rankFromScore(score)}`);}
+  function win(){playing=false;saveScore('Cleared');alert(`You Win!\nAll pellets cleared.\nScore: ${score}  •  Rank: ${rankFromScore(score)}`);}
+  function saveScore(status){const entry={score,rank:rankFromScore(score),status,ts:Date.now()};const board=Bridge.readLocal('pacmini.board',[]);board.push(entry);board.sort((a,b)=>b.score-a.score);if(board.length>10)board.length=10;Bridge.saveLocal('pacmini.board',board);renderBoard();}
+  function renderBoard(){const board=Bridge.readLocal('pacmini.board',[]);const tbody=document.getElementById('board');tbody.innerHTML=board.map((e,i)=>{const d=new Date(e.ts).toLocaleString();const rk=e.rank==='S'?'rankS':e.rank==='A'?'rankA':e.rank==='B'?'rankB':'rankC';return`<tr><td>${i+1}</td><td>${e.score}</td><td class="${rk}">${e.rank}</td><td>${d}</td></tr>`;}).join('');}
+  function submitScore(){const rk=rankFromScore(score);const message=`Pacmini score: ${score} (Rank ${rk}).\nAlias: ${CENTRAL_ALIAS}\nAddress: ${CENTRAL_ADDR}`;Bridge.openChat(CENTRAL_ADDR, message);}
+  window.addEventListener('keydown',(e)=>{if(e.key==='ArrowLeft')player.next={x:-1,y:0};else if(e.key==='ArrowRight')player.next={x:1,y:0};else if(e.key==='ArrowUp')player.next={x:0,y:-1};else if(e.key==='ArrowDown')player.next={x:0,y:1};else if(e.key.toLowerCase()==='p'){paused=!paused;}});
+  document.querySelectorAll('[data-dir]').forEach(btn=>{btn.addEventListener('touchstart',(ev)=>{ev.preventDefault();const d=btn.getAttribute('data-dir');if(d==='left')player.next={x:-1,y:0};if(d==='right')player.next={x:1,y:0};if(d==='up')player.next={x:0,y:-1};if(d==='down')player.next={x:0,y:1};},{passive:false});});
+  document.getElementById('smartBtn').addEventListener('touchstart',(ev)=>{ev.preventDefault();const start={x:Math.round(player.x),y:Math.round(player.y)};const target=findNearestPellet(start.x,start.y)||{x:Math.round(player.x),y:Math.round(player.y)};const step=astarNextStep(start,target,null);if(step){player.next={x:step.x-start.x,y:step.y-start.y};}},{passive:false});
+  let swX=0,swY=0;canvas.addEventListener('touchstart',(e)=>{const t=e.changedTouches[0];swX=t.clientX;swY=t.clientY;},{passive:true});
+  canvas.addEventListener('touchend',(e)=>{const t=e.changedTouches[0];const dx=t.clientX-swX,dy=t.clientY-swY;if(Math.abs(dx)>Math.abs(dy)){if(dx>10)player.next={x:1,y:0};else if(dx<-10)player.next={x:-1,y:0};}else{if(dy>10)player.next={x:0,y:1};else if(dy<-10)player.next={x:0,y:-1};}},{passive:true});
+  document.getElementById('playBtn').onclick=()=>{resetGame();requestAnimationFrame(step);};
+  document.getElementById('submitBtn').onclick=submitScore;
+  function findNearestPellet(sx,sy){let best=null,bd=1e9;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(grid[r][c]===PELLET||grid[r][c]===POWER){const d=Math.abs(c-sx)+Math.abs(r-sy);if(d<bd){bd=d;best={x:c,y:r};}}}return best;}
+  renderBoard(); updateHUD(); draw();
+  </script>
+</body>
+</html>
